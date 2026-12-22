@@ -288,8 +288,13 @@
     const isRealDesktopOk = !isAndroid && !isIOS && (Boolean(SpeechRec) || (/Safari/i.test(ua) && !/Chrome|Edg|OPR/i.test(ua)));
     const box = document.getElementById("browser-warning");
     if (!box) return;
-    if (isRealAndroidChrome || isRealIOSSafari || isRealDesktopOk) {
+    if (isRealAndroidChrome || (isRealIOSSafari && SpeechRec) || isRealDesktopOk) {
       box.style.display = "none";
+      return;
+    }
+    if (isRealIOSSafari && !SpeechRec) {
+      box.style.display = "block";
+      box.innerHTML = `<b>📱 Classic iPhone Safari Mode Ready:</b> Tap Speak below and press your <b>iPhone Keyboard Mic 🎙️</b> to get instant AI scores!`;
       return;
     }
     if (isAndroid) {
@@ -418,7 +423,24 @@
     }
     stopActiveVoice();
     if (!SpeechRec) {
-      showToast("Open in Chrome or Safari for live AI voice scoring.");
+      const old = liveBox.parentElement.querySelector(".hub-fb-box");
+      if (old) old.remove();
+      btn.classList.add("recording");
+      btn.dataset.origLabel = btn.dataset.origLabel || btn.textContent;
+      btn.textContent = "⏹ Submit & Get AI Score";
+      liveBox.style.display = "block";
+      liveBox.innerHTML = `<div style="font-size:0.78rem; color:#67e8f9; margin-bottom:5px;">📱 Classic iPhone Mode — Tap below &amp; press your Keyboard Mic 🎙️ to speak:</div><textarea class="hub-fb-box" rows="2" placeholder="Tap here → press Keyboard Mic 🎙️ and speak..." style="width:100%; background:#07090f; color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:8px; font-size:0.88rem; font-family:inherit;"></textarea>`;
+      const ta = liveBox.querySelector(".hub-fb-box");
+      const startTs = Date.now();
+      setTimeout(() => { try { ta.focus(); } catch (_) {} }, 60);
+      const stop = () => {
+        const transcript = (ta && ta.value || "").trim();
+        const dur = Math.max(1, (Date.now() - startTs) / 1000);
+        btn.classList.remove("recording");
+        btn.textContent = btn.dataset.origLabel || "🎙️ Try Again (AI Score)";
+        onDone(transcript, dur);
+      };
+      activeVoice = { btn, stop };
       return;
     }
     let active = true, startTs = Date.now(), committed = [], finals = {}, interim = "", rec = null, restartT = null;
