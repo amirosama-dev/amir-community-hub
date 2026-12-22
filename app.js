@@ -279,23 +279,32 @@
   function checkHubBrowser() {
     const ua = navigator.userAgent || "";
     const isAndroid = /Android/i.test(ua);
-    const isIOS = /iPhone|iPad|iPod/i.test(ua);
-    const isInApp = /(FBAN|FBAV|Instagram|WhatsApp|Line|Snapchat|BytedanceWebview|TikTok|\bwv\b)/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isInApp = /(FBAN|FBAV|Instagram|WhatsApp|Line|Snapchat|BytedanceWebview|Musical_ly|TikTok|Telegram|GSA|\bwv\b)/i.test(ua);
+    const isAltAndroid = isAndroid && /(SamsungBrowser|OPR|Opera|Firefox|UCBrowser|MiuiBrowser|DuckDuckGo|YaBrowser|EdgA)/i.test(ua);
+    const isRealAndroidChrome = isAndroid && /Chrome\/\d+/i.test(ua) && !isInApp && !isAltAndroid;
+    const isAltIOS = isIOS && /(CriOS|FxiOS|EdgiOS|OPiOS)/i.test(ua);
+    const isRealIOSSafari = isIOS && /Safari/i.test(ua) && !isInApp && !isAltIOS;
+    const isRealDesktopOk = !isAndroid && !isIOS && (Boolean(SpeechRec) || (/Safari/i.test(ua) && !/Chrome|Edg|OPR/i.test(ua)));
     const box = document.getElementById("browser-warning");
     if (!box) return;
-    if (isAndroid && (isInApp || !SpeechRec)) {
+    if (isRealAndroidChrome || isRealIOSSafari || isRealDesktopOk) {
+      box.style.display = "none";
+      return;
+    }
+    if (isAndroid) {
       const stripped = window.location.href.replace(/^https?:\/\//i, "");
       const intentUrl = `intent://${stripped}#Intent;scheme=https;package=com.android.chrome;end`;
       box.style.display = "block";
       box.innerHTML =
         `<b>Google Chrome Recommended for AI Voice Scoring:</b> WhatsApp's in-app browser blocks mic recognition.<br/>` +
         `<a href="${intentUrl}" class="btn btn-play" style="margin-top:8px; width:100%; justify-content:center;">🚀 Open in Google Chrome (1 Tap) →</a>`;
-    } else if (isIOS && (isInApp || !SpeechRec)) {
+    } else if (isIOS) {
       box.style.display = "block";
-      box.innerHTML = `<b>Safari Required on iPhone:</b> Tap the top/bottom corner menu and select <b>Open in Safari</b> so the AI voice scorer works.`;
-    } else if (!SpeechRec) {
+      box.innerHTML = `<b>🧭 Safari Required on iPhone:</b> Tap the <b>⋯</b> or <b>Safari compass 🧭</b> icon and select <b>Open in Safari</b> so live AI voice scoring works.`;
+    } else {
       box.style.display = "block";
-      box.innerHTML = `<b>Voice Scoring Note:</b> Open this page in <b>Google Chrome</b>, <b>Edge</b>, or <b>Safari</b> for live AI speaking scores.`;
+      box.innerHTML = `<b>Chrome or Safari Required:</b> Open this page in <b>Google Chrome</b>, <b>Safari</b>, or <b>Edge</b> for live AI speaking scores.`;
     }
   }
   checkHubBrowser();
