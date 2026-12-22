@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amir Community Practice Hub | Free Call Center B2 Training</title>
+  <meta name="description" content="Exclusive free Call Center B2 practice hub for Amir Interview Podcast WhatsApp community: Shadowing, Private Speaking, Listening Dialogues, Spot the Wrong Word, Grammar Traps &amp; HR Q&amp;As." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261222v1" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="emblem">AIP</div>
+        <div>
+          <div class="brand-name">Amir Community Practice Hub</div>
+          <div class="brand-sub">Built from your WhatsApp Group requests • 100% Free</div>
+        </div>
+      </div>
+      <span class="pill pill-gold">COMMUNITY V1</span>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">ZERO JUDGMENT • REAL AUDIO • MOBILE READY</div>
+      <h1>Daily Call Center B2 Practice Lab</h1>
+      <p class="hero-desc">
+        Train on shadowing, private speaking, listening dialogues, spot-the-wrong-word drills, grammar traps, and HR answers — anytime, at your own pace.
+      </p>
+      <div class="progress-strip">
+        <span>Your Session Progress:</span>
+        <b id="session-progress-text">0 / 17 drills completed</b>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Practice modules">
+      <button type="button" class="tab-btn active" data-tab="shadow" role="tab">🎙️ Shadowing &amp; Speaking</button>
+      <button type="button" class="tab-btn" data-tab="dialogue" role="tab">🎧 Listening Dialogue</button>
+      <button type="button" class="tab-btn" data-tab="spot" role="tab">🔍 Spot Wrong Word</button>
+      <button type="button" class="tab-btn" data-tab="grammar" role="tab">📐 Grammar Traps</button>
+      <button type="button" class="tab-btn" data-tab="hr" role="tab">💼 HR Interview Q&amp;As</button>
+    </nav>
+
+    <!-- TAB 1: SHADOWING & PRIVATE SPEAKING -->
+    <section id="panel-shadow" class="panel active">
+      <div class="privacy-banner">
+        <span>🔒</span>
+        <div>
+          <b>100% Private Speaking Studio:</b> When you record your voice below, it stays <b>only on your device</b>. Nothing is uploaded, saved, or shared — practice freely without anyone judging you.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Part A — Shadowing Drills (6 Real Sentences)</h2>
+            <p class="muted">Play the clip, listen to the rhythm &amp; word endings, then record yourself saying it right after.</p>
+          </div>
+          <div class="speed-toggle" id="shadow-speed-toggle">
+            <button type="button" class="spd-btn" data-rate="0.85">0.85x Slow</button>
+            <button type="button" class="spd-btn active" data-rate="1">1.0x Normal</button>
+          </div>
+        </div>
+        <div id="shadow-list" class="stack"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Part B — Private 45-Second Speaking Tasks</h2>
+            <p class="muted">Start the timer, speak freely for 45 seconds using the 3 bullet hints, then play back your own recording.</p>
+          </div>
+        </div>
+        <div id="speaking-tasks" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LISTENING DIALOGUE -->
+    <section id="panel-dialogue" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Call Center Dialogue: Billing Overcharge</h2>
+            <p class="muted">Listen to the full conversation between David (Agent) and the customer, then answer the 4 questions below.</p>
+          </div>
+          <div class="speed-toggle" id="diag-speed-toggle">
+            <button type="button" class="spd-btn" data-rate="0.85">0.85x Slow</button>
+            <button type="button" class="spd-btn active" data-rate="1">1.0x Normal</button>
+          </div>
+        </div>
+
+        <div class="audio-box">
+          <audio id="dialogue-audio" controls preload="metadata" src="audio/dialogue_01.mp3"></audio>
+          <button type="button" class="btn btn-ghost btn-sm" id="toggle-transcript-btn">📄 Show / Hide Transcript</button>
+        </div>
+
+        <div id="dialogue-transcript" class="transcript-box" style="display:none;">
+          <p><b>David (Agent):</b> Thank you for calling Metro Wireless support, my name is David. How can I help you today?</p>
+          <p><b>Customer:</b> Hi David, I just received my monthly bill and I noticed an extra charge of $25 that I don't recognize.</p>
+          <p><b>David (Agent):</b> I'm really sorry for the confusion, ma'am. I'd be happy to check that for you right away. Could I get your phone number to pull up the account?</p>
+          <p><b>Customer:</b> Sure, it's 555-0194. I didn't upgrade my plan or order anything new this month.</p>
+          <p><b>David (Agent):</b> Thank you for verifying. I see the issue — a roaming add-on was activated by mistake when you traveled near the border last week. Since you didn't use any roaming data, I can waive the entire $25 right now.</p>
+          <p><b>Customer:</b> Oh, that's a huge relief! When will the updated balance show up on my app?</p>
+          <p><b>David (Agent):</b> It updates automatically within 24 hours, and I'm also sending you a confirmation email right now so you have it in writing.</p>
+          <p><b>Customer:</b> Awesome, thank you so much for resolving this so quickly!</p>
+        </div>
+
+        <div id="dialogue-quiz" class="stack" style="margin-top:16px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LISTEN & SPOT THE WRONG WORD -->
+    <section id="panel-spot" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Listen &amp; Spot the Wrong Word</h2>
+            <p class="muted">Play each audio clip. The written sentence below has <b>1 wrong word</b> that does NOT match what you hear — tap the wrong word to fix it!</p>
+          </div>
+          <span class="pill pill-cyan" id="spot-score-pill">0 / 5 Fixed</span>
+        </div>
+        <div id="spot-list" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GRAMMAR TRAPS -->
+    <section id="panel-grammar" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>8 Call Center Grammar Traps (B1 → B2)</h2>
+            <p class="muted">The exact grammar mistakes that drop candidates from B2 to B1+. Pick the best answer for instant feedback.</p>
+          </div>
+          <span class="pill pill-violet" id="grammar-score-pill">0 / 8 Correct</span>
+        </div>
+        <div id="grammar-list" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: HR INTERVIEW Q&As -->
+    <section id="panel-hr" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Top 6 Call Center HR Interview Questions</h2>
+            <p class="muted">Tap any question to reveal a natural, human B2 model answer and the recruiter tip behind it.</p>
+          </div>
+        </div>
+        <div id="hr-list" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- SOFT FOOTER LINK TO SIMULATORS -->
+    <footer class="sim-footer">
+      <div>
+        <div class="eyebrow">READY FOR A FULL TIMED TEST?</div>
+        <h3>Try the Free Live Assessment Simulators</h3>
+        <p class="muted">Test your live CEFR level under real exam timers (open in Chrome or Safari for mic access).</p>
+      </div>
+      <div class="sim-links">
+        <a class="btn btn-cnx" href="https://amirosama-dev.github.io/concentrix-assessment-simulator/" target="_blank" rel="noopener">🔵 Concentrix Simulator (Free)</a>
+        <a class="btn btn-tp" href="https://amirosama-dev.github.io/tp-assessment-simulator/" target="_blank" rel="noopener">🟣 TP HelloAI Simulator (Free)</a>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js?v=20261222v1"></script>
+</body>
+</html>
