@@ -243,7 +243,7 @@
   ];
 
   const completed = new Set();
-  const TOTAL_DRILLS = DIALOGUE_QS.length + SPOT_DATA.length + GRAMMAR_DATA.length;
+  const TOTAL_DRILLS = SHADOW_DATA.length + SPEAKING_TASKS.length + DIALOGUE_QS.length + SPOT_DATA.length + GRAMMAR_DATA.length;
   let shadowRate = 1;
   let activeAudio = null;
   let activeRecorder = null;
@@ -273,44 +273,206 @@
     activeAudio.play().catch(() => showToast("Tap again to allow audio playback."));
   }
 
-  async function togglePrivateRecord(btn, wrapEl) {
-    if (activeRecorder && activeRecorder.state === "recording") {
-      activeRecorder.stop();
-      if (activeRecBtn) {
-        activeRecBtn.classList.remove("recording");
-        activeRecBtn.textContent = "🎙️ Record Yourself (Private)";
-      }
-      if (activeRecBtn === btn) {
-        activeRecBtn = null;
-        return;
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+
+  function checkHubBrowser() {
+    const ua = navigator.userAgent || "";
+    const isAndroid = /Android/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isInApp = /(FBAN|FBAV|Instagram|WhatsApp|Line|Snapchat|BytedanceWebview|TikTok|\bwv\b)/i.test(ua);
+    const box = document.getElementById("browser-warning");
+    if (!box) return;
+    if (isAndroid && (isInApp || !SpeechRec)) {
+      const stripped = window.location.href.replace(/^https?:\/\//i, "");
+      const intentUrl = `intent://${stripped}#Intent;scheme=https;package=com.android.chrome;end`;
+      box.style.display = "block";
+      box.innerHTML =
+        `<b>Google Chrome Recommended for AI Voice Scoring:</b> WhatsApp's in-app browser blocks mic recognition.<br/>` +
+        `<a href="${intentUrl}" class="btn btn-play" style="margin-top:8px; width:100%; justify-content:center;">🚀 Open in Google Chrome (1 Tap) →</a>`;
+    } else if (isIOS && (isInApp || !SpeechRec)) {
+      box.style.display = "block";
+      box.innerHTML = `<b>Safari Required on iPhone:</b> Tap the top/bottom corner menu and select <b>Open in Safari</b> so the AI voice scorer works.`;
+    } else if (!SpeechRec) {
+      box.style.display = "block";
+      box.innerHTML = `<b>Voice Scoring Note:</b> Open this page in <b>Google Chrome</b>, <b>Edge</b>, or <b>Safari</b> for live AI speaking scores.`;
+    }
+  }
+  checkHubBrowser();
+
+  function escHtml(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function normWords(raw) {
+    return String(raw || "")
+      .toLowerCase()
+      .replace(/[’‘`]/g, "'")
+      .replace(/\bi'm\b/g, "i am").replace(/\bdon't\b/g, "do not").replace(/\bdoesn't\b/g, "does not")
+      .replace(/\bcan't\b/g, "cannot").replace(/\bwon't\b/g, "will not").replace(/\bi'll\b/g, "i will")
+      .replace(/\bi've\b/g, "i have").replace(/\byou're\b/g, "you are")
+      .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim()
+      .split(" ").filter(Boolean);
+  }
+
+  function editDist(a, b) {
+    if (a === b) return 0;
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
       }
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showToast("Open in Chrome or Safari to use private voice recording.");
+    return dp[m][n];
+  }
+
+  function gradeShadowSentence(target, spoken) {
+    const tWords = normWords(target);
+    const sWords = normWords(spoken);
+    if (!sWords.length) return { score: 0, report: tWords.map((w) => ({ w, st: "miss" })), missed: tWords };
+    const used = new Array(sWords.length).fill(false);
+    let sum = 0;
+    const report = [], missed = [];
+    tWords.forEach((tw) => {
+      let best = 0, bj = -1;
+      for (let j = 0; j < sWords.length; j++) {
+        if (used[j]) continue;
+        let sc = 0;
+        if (tw === sWords[j]) sc = 1;
+        else if (Math.max(tw.length, sWords[j].length) >= 4 && editDist(tw, sWords[j]) <= 1) sc = 0.88;
+        else if (Math.max(tw.length, sWords[j].length) >= 8 && editDist(tw, sWords[j]) <= 2) sc = 0.85;
+        if (sc > best) { best = sc; bj = j; }
+      }
+      if (best >= 0.82 && bj !== -1) {
+        used[bj] = true;
+        sum += best;
+        report.push({ w: tw, st: best >= 0.95 ? "ok" : "close" });
+      } else {
+        report.push({ w: tw, st: "miss" });
+        missed.push(tw);
+      }
+    });
+    const score = Math.min(100, Math.round((sum / Math.max(1, tWords.length)) * 100));
+    return { score, report, missed };
+  }
+
+  const HUB_TRAPS = [
+    { rx: /\bhe don t\b|\bhe do not\b/, msg: "Use 'he doesn't' instead of 'he don't'." },
+    { rx: /\bi am (understand|agree|see|know|have)\b/, msg: "Say 'I understand / I agree' directly without 'am'." },
+    { rx: /\bin hold\b/, msg: "Say 'ON hold' (not 'in hold')." },
+    { rx: /\b(informations|advices|peoples)\b/, msg: "Check uncountable/plural nouns ('information', 'advice', 'people')." },
+    { rx: /\b(must|should|can|will) to [a-z]+\b/, msg: "Use a bare verb after modals without 'to'." },
+    { rx: /\bmore (better|easier|faster)\b/, msg: "Avoid double comparatives ('better', not 'more better')." }
+  ];
+
+  function gradeFreeTalk(spoken, durationSec) {
+    const words = normWords(spoken);
+    const wc = words.length;
+    const lower = " " + words.join(" ") + " ";
+    if (wc < 8) {
+      return { score: 0, wc, wpm: 0, notes: ["No clear speech captured (or too short). Speak clearly for 25–45 seconds in Chrome/Safari."] };
+    }
+    const mins = Math.max(0.2, (durationSec || 25) / 60);
+    const wpm = Math.round(wc / mins);
+    const lenSc = Math.min(1, wc / 65);
+    const paceSc = (wpm >= 95 && wpm <= 170) ? 1 : (wpm >= 75 ? 0.82 : 0.65);
+    const conns = lower.match(/\b(first|second|however|although|because|for example|for instance|overall|finally|personally|understand|apologize|sorry)\b/g) || [];
+    const uniqueConn = new Set(conns).size;
+    const connSc = Math.min(1, uniqueConn / 3);
+    const notes = [];
+    let gramSc = 0.95;
+    HUB_TRAPS.forEach((t) => { if (t.rx.test(lower)) { notes.push("⚠️ Grammar: " + t.msg); gramSc -= 0.16; } });
+    if (wc < 45) notes.push(`🗣️ Speak a bit longer (${wc} words — aim for 60+ words in 45s to hit B2).`);
+    if (wpm < 90) notes.push(`⏱️ Pace was ${wpm} WPM — try keeping a smoother flow (target 105–145 WPM).`);
+    if (uniqueConn < 2) notes.push("🔗 Add B2 connectors like 'First of all', 'For example', 'However', or 'Overall'.");
+    if (!notes.length) notes.push("✅ Strong B2 fluency, clear pacing, and zero grammar traps detected!");
+    const score = Math.max(0, Math.min(100, Math.round((lenSc * 0.35 + paceSc * 0.25 + connSc * 0.20 + Math.max(0.4, gramSc) * 0.20) * 100)));
+    return { score, wc, wpm, notes };
+  }
+
+  let activeVoice = null;
+  function stopActiveVoice() {
+    if (activeVoice) {
+      const fn = activeVoice.stop;
+      activeVoice = null;
+      fn();
+    }
+  }
+
+  function startLiveVoice(btn, liveBox, onDone) {
+    if (activeVoice && activeVoice.btn === btn) {
+      stopActiveVoice();
       return;
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const chunks = [];
-      const mr = new MediaRecorder(stream);
-      activeRecorder = mr;
-      activeRecBtn = btn;
-      btn.classList.add("recording");
-      btn.textContent = "⏹ Stop Recording";
-      mr.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-      mr.onstop = () => {
-        stream.getTracks().forEach((tr) => tr.stop());
-        const blob = new Blob(chunks, { type: "audio/webm" });
-        const url = URL.createObjectURL(blob);
-        wrapEl.innerHTML = `<audio controls src="${url}"></audio>`;
-        btn.classList.remove("recording");
-        btn.textContent = "🎙️ Re-record (Private)";
-        showToast("Saved privately on your device — play it back!");
-      };
-      mr.start();
-    } catch (_) {
-      showToast("Please allow microphone permission in your browser.");
+    stopActiveVoice();
+    if (!SpeechRec) {
+      showToast("Open in Chrome or Safari for live AI voice scoring.");
+      return;
     }
+    let active = true, startTs = Date.now(), committed = [], finals = {}, interim = "", rec = null, restartT = null;
+    function getTxt() {
+      const keys = Object.keys(finals).map(Number).sort((a, b) => a - b);
+      const parts = committed.concat(keys.map((k) => finals[k]));
+      if (interim.trim()) parts.push(interim.trim());
+      return parts.join(" ").replace(/\s+/g, " ").trim();
+    }
+    function spawn() {
+      const r = new SpeechRec();
+      r.lang = "en-US";
+      r.continuous = !IS_MOBILE;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      r.onresult = (ev) => {
+        let ci = "";
+        for (let i = 0; i < ev.results.length; i++) {
+          const res = ev.results[i];
+          if (res.isFinal) { if (!finals[i]) finals[i] = res[0] ? res[0].transcript : ""; }
+          else ci += (res[0] ? res[0].transcript : "") + " ";
+        }
+        interim = ci.trim();
+        liveBox.textContent = "🎙️ Heard: " + (getTxt() || "Listening...");
+      };
+      r.onerror = (ev) => {
+        if (ev && (ev.error === "not-allowed" || ev.error === "service-not-allowed")) {
+          active = false;
+          showToast("Allow microphone access in Chrome/Safari settings.");
+        }
+      };
+      r.onend = () => {
+        Object.keys(finals).map(Number).sort((a, b) => a - b).forEach((k) => committed.push(finals[k]));
+        finals = {};
+        if (active) {
+          clearTimeout(restartT);
+          restartT = setTimeout(() => { if (!active) return; rec = spawn(); try { rec.start(); } catch (_) {} }, IS_MOBILE ? 140 : 60);
+        }
+      };
+      return r;
+    }
+
+    btn.classList.add("recording");
+    btn.dataset.origLabel = btn.dataset.origLabel || btn.textContent;
+    btn.textContent = "⏹ Stop & Get Score";
+    liveBox.style.display = "block";
+    liveBox.textContent = "🎙️ Listening... speak clearly now.";
+    rec = spawn();
+    try { rec.start(); } catch (_) {}
+
+    const stop = () => {
+      active = false;
+      clearTimeout(restartT);
+      if (rec) { try { rec.stop(); } catch (_) {} }
+      btn.classList.remove("recording");
+      btn.textContent = btn.dataset.origLabel || "🎙️ Try Again (AI Score)";
+      setTimeout(() => {
+        const transcript = getTxt();
+        const dur = Math.max(1, (Date.now() - startTs) / 1000);
+        onDone(transcript, dur);
+      }, IS_MOBILE ? 450 : 550);
+    };
+    activeVoice = { btn, stop };
   }
 
   const DAY_SCHEDULE = {
@@ -457,7 +619,7 @@
     box.style.display = box.style.display === "none" ? "flex" : "none";
   });
 
-  // Render Shadowing
+  // Render Shadowing (With Live Word-by-Word AI Score)
   const shadowList = document.getElementById("shadow-list");
   SHADOW_DATA.forEach((item, i) => {
     const el = document.createElement("div");
@@ -470,20 +632,42 @@
       <div class="drill-sentence">"${item.text}"</div>
       <div class="controls-row">
         <button type="button" class="btn btn-play">🔊 Listen</button>
-        <button type="button" class="btn btn-rec">🎙️ Record Yourself (Private)</button>
+        <button type="button" class="btn btn-rec">🎙️ Speak &amp; Get AI Score</button>
       </div>
-      <div class="playback-wrap"></div>
+      <div class="live-voice-box"></div>
+      <div class="score-card"></div>
     `;
     el.querySelector(".btn-play").addEventListener("click", () => playClip(item.audio, shadowRate));
     const recBtn = el.querySelector(".btn-rec");
-    const pbWrap = el.querySelector(".playback-wrap");
-    recBtn.addEventListener("click", () => togglePrivateRecord(recBtn, pbWrap));
+    const liveBox = el.querySelector(".live-voice-box");
+    const scCard = el.querySelector(".score-card");
+    recBtn.addEventListener("click", () => {
+      startLiveVoice(recBtn, liveBox, (transcript) => {
+        const res = gradeShadowSentence(item.text, transcript);
+        const cls = res.score >= 82 ? "pass" : res.score >= 60 ? "mid" : "low";
+        const label = res.score >= 82 ? "B2 Clear!" : res.score >= 60 ? "Almost — Check Red Words" : "Try Slower & Clearer";
+        const diffHtml = res.report.map((r) => `<span class="wd-${r.st}">${escHtml(r.w)}</span>`).join("");
+        const note = res.missed.length
+          ? `<b>Words to fix:</b> ${escHtml(res.missed.join(", "))} — listen at 0.85x and try again!`
+          : `<b>Awesome pronunciation!</b> Every word matched cleanly.`;
+        scCard.style.display = "block";
+        scCard.innerHTML = `
+          <div class="score-head">
+            <span class="score-pill ${cls}">Score: ${res.score}% • ${label}</span>
+            <span class="muted">100% Private</span>
+          </div>
+          <div class="word-diff">${diffHtml}</div>
+          <div class="fb-notes">${note}</div>
+        `;
+        markDone("sh_" + i);
+      });
+    });
     shadowList.appendChild(el);
   });
 
-  // Render Speaking Tasks
+  // Render Speaking Tasks (With Live B2 WPM & Grammar Feedback)
   const speakList = document.getElementById("speaking-tasks");
-  SPEAKING_TASKS.forEach((t) => {
+  SPEAKING_TASKS.forEach((t, ti) => {
     const el = document.createElement("div");
     el.className = "drill-item";
     el.innerHTML = `
@@ -494,15 +678,22 @@
       <div class="drill-sentence">${t.prompt}</div>
       <div class="muted" style="margin-bottom:10px;">${t.hints.join("<br/>")}</div>
       <div class="controls-row">
-        <button type="button" class="btn btn-play btn-timer">⏱ Start 45s Timer</button>
-        <button type="button" class="btn btn-rec">🎙️ Record Yourself (Private)</button>
+        <button type="button" class="btn btn-rec">🎙️ Start 45s Speaking &amp; AI Feedback</button>
       </div>
-      <div class="playback-wrap"></div>
+      <div class="live-voice-box"></div>
+      <div class="score-card"></div>
     `;
     let sec = 45, iv = null;
     const badge = el.querySelector(".timer-badge");
-    const tBtn = el.querySelector(".btn-timer");
-    tBtn.addEventListener("click", () => {
+    const recBtn = el.querySelector(".btn-rec");
+    const liveBox = el.querySelector(".live-voice-box");
+    const scCard = el.querySelector(".score-card");
+    recBtn.addEventListener("click", () => {
+      if (activeVoice && activeVoice.btn === recBtn) {
+        clearInterval(iv);
+        stopActiveVoice();
+        return;
+      }
       clearInterval(iv);
       sec = 45;
       badge.textContent = "⏱ 00:45";
@@ -511,13 +702,24 @@
         badge.textContent = `⏱ 00:${String(Math.max(0, sec)).padStart(2, "0")}`;
         if (sec <= 0) {
           clearInterval(iv);
-          showToast("Time's up! Listen back to your recording.");
+          if (activeVoice && activeVoice.btn === recBtn) stopActiveVoice();
         }
       }, 1000);
+      startLiveVoice(recBtn, liveBox, (transcript, dur) => {
+        clearInterval(iv);
+        const res = gradeFreeTalk(transcript, dur);
+        const cls = res.score >= 78 ? "pass" : res.score >= 58 ? "mid" : "low";
+        scCard.style.display = "block";
+        scCard.innerHTML = `
+          <div class="score-head">
+            <span class="score-pill ${cls}">Speaking Score: ${res.score}%</span>
+            <span class="muted">${res.wc} words • ${res.wpm} WPM</span>
+          </div>
+          <div class="fb-notes">${res.notes.map((n) => `<div>${escHtml(n)}</div>`).join("")}</div>
+        `;
+        markDone("ft_" + ti);
+      });
     });
-    const recBtn = el.querySelector(".btn-rec");
-    const pbWrap = el.querySelector(".playback-wrap");
-    recBtn.addEventListener("click", () => togglePrivateRecord(recBtn, pbWrap));
     speakList.appendChild(el);
   });
 

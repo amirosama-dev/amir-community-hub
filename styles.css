@@ -359,3 +359,53 @@ body {
   color: var(--gold);
   font-variant-numeric: tabular-nums;
 }
+
+/* Live AI Voice Feedback & Highlights */
+.warn-banner {
+  background: rgba(245, 196, 81, 0.12);
+  border: 1px solid rgba(245, 196, 81, 0.45);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 0.84rem;
+  color: #fde68a;
+  line-height: 1.5;
+}
+.btn-sl {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+.live-voice-box {
+  margin-top: 10px;
+  background: #05070c;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+  display: none;
+}
+.score-card {
+  margin-top: 10px;
+  background: #060910;
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 12px;
+  padding: 12px;
+  display: none;
+}
+.score-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.score-pill {
+  font-size: 0.78rem; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+}
+.score-pill.pass { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+.score-pill.mid { background: rgba(245, 196, 81, 0.18); color: #fde68a; border: 1px solid rgba(245, 196, 81, 0.45); }
+.score-pill.low { background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45); }
+.word-diff { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; line-height: 1.6; }
+.wd-ok { color: #6ee7b7; background: rgba(16, 185, 129, 0.14); padding: 2px 6px; border-radius: 6px; font-weight: 700; font-size: 0.84rem; }
+.wd-close { color: #fde68a; background: rgba(245, 196, 81, 0.15); padding: 2px 6px; border-radius: 6px; font-weight: 700; font-size: 0.84rem; }
+.wd-miss { color: #fda4af; background: rgba(244, 63, 94, 0.18); padding: 2px 6px; border-radius: 6px; font-weight: 700; font-size: 0.84rem; text-decoration: line-through; }
+.fb-notes { font-size: 0.81rem; color: #cbd5e1; line-height: 1.5; }
+.fb-notes b { color: #f5c451; }
