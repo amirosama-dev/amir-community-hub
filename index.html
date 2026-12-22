@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261222v1" />
+  <link rel="stylesheet" href="styles.css?v=20261222v2" />
 </head>
 <body>
   <div class="shell">
@@ -24,24 +24,54 @@
     </header>
 
     <section class="hero">
-      <div class="eyebrow">ZERO JUDGMENT • REAL AUDIO • MOBILE READY</div>
-      <h1>Daily Call Center B2 Practice Lab</h1>
+      <div class="eyebrow">5-DAY FREE GROUP CHALLENGE • NEW MODULE EVERY DAY</div>
+      <h1>5-Day Call Center B2 Practice Hub</h1>
       <p class="hero-desc">
-        Train on shadowing, private speaking, listening dialogues, spot-the-wrong-word drills, grammar traps, and HR answers — anytime, at your own pace.
+        One focused 10-minute mission unlocks automatically every day — no overwhelm, zero judgment, 100% built from your WhatsApp Group requests.
       </p>
       <div class="progress-strip">
-        <span>Your Session Progress:</span>
-        <b id="session-progress-text">0 / 17 drills completed</b>
+        <span>Active Progress:</span>
+        <b id="session-progress-text">Day 1 Live Now • 4 Days Coming</b>
       </div>
     </section>
 
-    <nav class="tabs" role="tablist" aria-label="Practice modules">
-      <button type="button" class="tab-btn active" data-tab="shadow" role="tab">🎙️ Shadowing &amp; Speaking</button>
-      <button type="button" class="tab-btn" data-tab="dialogue" role="tab">🎧 Listening Dialogue</button>
-      <button type="button" class="tab-btn" data-tab="spot" role="tab">🔍 Spot Wrong Word</button>
-      <button type="button" class="tab-btn" data-tab="grammar" role="tab">📐 Grammar Traps</button>
-      <button type="button" class="tab-btn" data-tab="hr" role="tab">💼 HR Interview Q&amp;As</button>
+    <nav class="tabs" role="tablist" aria-label="5-Day Practice Roadmap">
+      <button type="button" class="tab-btn active" data-tab="shadow" data-day="1" role="tab">
+        <span class="day-tag">DAY 1</span> 🎙️ Shadowing &amp; Speaking
+      </button>
+      <button type="button" class="tab-btn" data-tab="dialogue" data-day="2" role="tab">
+        <span class="day-tag">DAY 2</span> <span class="lock-ic">🔒</span> Listening Dialogue
+      </button>
+      <button type="button" class="tab-btn" data-tab="spot" data-day="3" role="tab">
+        <span class="day-tag">DAY 3</span> <span class="lock-ic">🔒</span> Spot Wrong Word
+      </button>
+      <button type="button" class="tab-btn" data-tab="grammar" data-day="4" role="tab">
+        <span class="day-tag">DAY 4</span> <span class="lock-ic">🔒</span> Grammar Traps
+      </button>
+      <button type="button" class="tab-btn" data-tab="hr" data-day="5" role="tab">
+        <span class="day-tag">DAY 5</span> <span class="lock-ic">🔒</span> HR Interview Q&amp;As
+      </button>
     </nav>
+
+    <!-- LOCKED DAY VIEW (SHOWN FOR UPCOMING DAYS) -->
+    <section id="panel-locked" class="panel">
+      <div class="locked-card">
+        <div class="lock-circle">🔒</div>
+        <div class="pill pill-gold" id="locked-day-badge">DAY 2 • LOCKED</div>
+        <h2 id="locked-day-title">Call Center Listening Dialogue</h2>
+        <p class="muted" id="locked-day-desc" style="max-width:460px; margin:0 auto;">
+          This mission unlocks automatically so we practice step by step without overwhelm.
+        </p>
+        <div class="countdown-box">
+          <div class="cd-label">UNLOCKS AUTOMATICALLY IN</div>
+          <div class="cd-time" id="locked-countdown">--:--:--</div>
+        </div>
+        <p class="muted" style="font-size:0.8rem;">
+          💡 Stay in the WhatsApp Group — Amir will drop a quick alert the moment this day opens!
+        </p>
+        <button type="button" class="btn btn-play" id="btn-back-to-open">← Go Back to Today's Open Mission</button>
+      </div>
+    </section>
 
     <!-- TAB 1: SHADOWING & PRIVATE SPEAKING -->
     <section id="panel-shadow" class="panel active">
@@ -167,6 +197,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=20261222v1"></script>
+  <script src="app.js?v=20261222v2"></script>
 </body>
 </html>

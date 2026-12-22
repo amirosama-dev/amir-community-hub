@@ -298,3 +298,64 @@ body {
   font-size: 0.82rem; font-weight: 800;
   display: none; z-index: 99;
 }
+
+/* 5-Day Drip Lock UI */
+.day-tag {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--gold);
+  margin-right: 4px;
+}
+.tab-btn.active .day-tag {
+  background: var(--cyan);
+  color: #050507;
+}
+.tab-btn.is-locked {
+  opacity: 0.68;
+}
+.locked-card {
+  background: linear-gradient(155deg, rgba(245, 196, 81, 0.07), var(--surface) 55%);
+  border: 1px solid rgba(245, 196, 81, 0.35);
+  border-radius: 18px;
+  padding: 28px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.lock-circle {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(245, 196, 81, 0.14);
+  border: 1px solid rgba(245, 196, 81, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+.countdown-box {
+  background: #07090f;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 20px;
+  min-width: 220px;
+}
+.cd-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.6px;
+  margin-bottom: 4px;
+}
+.cd-time {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}

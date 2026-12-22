@@ -313,15 +313,129 @@
     }
   }
 
+  const DAY_SCHEDULE = {
+    1: {
+      tab: "shadow",
+      unlockAt: Date.parse("2026-12-22T00:00:00+02:00"),
+      title: "Shadowing & Private Speaking Studio",
+      desc: "6 real call center sentences (Normal & 0.85x Slow) + 100% private self-recorder + 2 speaking tasks."
+    },
+    2: {
+      tab: "dialogue",
+      unlockAt: Date.parse("2026-12-23T00:00:00+02:00"),
+      title: "Call Center Listening Dialogue",
+      desc: "A realistic 2-voice billing support conversation with 0.85x/1.0x speed, hidden transcript, and 4 comprehension questions."
+    },
+    3: {
+      tab: "spot",
+      unlockAt: Date.parse("2026-12-24T00:00:00+02:00"),
+      title: "Listen & Spot the Wrong Word",
+      desc: "5 real audio clips where 1 written word doesn't match what you hear — tap the wrong word to sharpen your exam ear!"
+    },
+    4: {
+      tab: "grammar",
+      unlockAt: Date.parse("2026-12-25T00:00:00+02:00"),
+      title: "8 Call Center Grammar Traps (B1 → B2)",
+      desc: "The exact grammar mistakes that drop candidates from B2 to B1+ with instant explanations."
+    },
+    5: {
+      tab: "hr",
+      unlockAt: Date.parse("2026-12-26T00:00:00+02:00"),
+      title: "Top 6 Call Center HR Interview Q&As",
+      desc: "Natural B2 model answers and recruiter tips for the most common Egypt Call Center HR questions."
+    }
+  };
+
+  const PREVIEW_ALL = window.location.search.indexOf("preview=all") !== -1;
+
+  function isDayUnlocked(dayNum) {
+    if (PREVIEW_ALL) return true;
+    const cfg = DAY_SCHEDULE[dayNum];
+    return !cfg || Date.now() >= cfg.unlockAt;
+  }
+
+  function getLatestOpenDay() {
+    let latest = 1;
+    for (let d = 1; d <= 5; d++) {
+      if (isDayUnlocked(d)) latest = d;
+    }
+    return latest;
+  }
+
+  function formatCountdown(ms) {
+    if (ms <= 0) return "UNLOCKING NOW...";
+    const totalSec = Math.floor(ms / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hrs = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return days > 0
+      ? `${days}d ${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`
+      : `${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
+  }
+
+  let lockedTimerId = null;
+
+  function syncDayLocks() {
+    let openCount = 0;
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      const dayNum = Number(btn.dataset.day);
+      const unlocked = isDayUnlocked(dayNum);
+      if (unlocked) openCount++;
+      btn.classList.toggle("is-locked", !unlocked);
+      const ic = btn.querySelector(".lock-ic");
+      if (ic) ic.textContent = unlocked ? "✅" : "🔒";
+    });
+    const remaining = 5 - openCount;
+    const progEl = document.getElementById("session-progress-text");
+    if (progEl && completed.size === 0) {
+      progEl.textContent = remaining > 0
+        ? `Day ${openCount} of 5 Live • ${remaining} Upcoming`
+        : "All 5 Days Unlocked!";
+    }
+  }
+
+  function openDayTab(btn) {
+    const dayNum = Number(btn.dataset.day);
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    clearInterval(lockedTimerId);
+
+    if (isDayUnlocked(dayNum)) {
+      document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+    } else {
+      const cfg = DAY_SCHEDULE[dayNum];
+      document.getElementById("locked-day-badge").textContent = `DAY ${dayNum} • LOCKED`;
+      document.getElementById("locked-day-title").textContent = cfg.title;
+      document.getElementById("locked-day-desc").textContent = cfg.desc;
+      const cdEl = document.getElementById("locked-countdown");
+      const tick = () => {
+        const diff = cfg.unlockAt - Date.now();
+        cdEl.textContent = formatCountdown(diff);
+        if (diff <= 0) {
+          clearInterval(lockedTimerId);
+          syncDayLocks();
+          openDayTab(btn);
+        }
+      };
+      tick();
+      lockedTimerId = setInterval(tick, 1000);
+      document.getElementById("panel-locked").classList.add("active");
+    }
+  }
+
   // Tabs
   document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
-    });
+    btn.addEventListener("click", () => openDayTab(btn));
   });
+  document.getElementById("btn-back-to-open").addEventListener("click", () => {
+    const latest = getLatestOpenDay();
+    const targetBtn = document.querySelector(`.tab-btn[data-day="${latest}"]`);
+    if (targetBtn) openDayTab(targetBtn);
+  });
+  syncDayLocks();
 
   // Speed toggles
   document.querySelectorAll("#shadow-speed-toggle .spd-btn").forEach((b) => {
