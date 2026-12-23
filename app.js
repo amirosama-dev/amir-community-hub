@@ -274,7 +274,10 @@
   }
 
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+  const IS_ANDROID = /Android/i.test(navigator.userAgent || "");
+  const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const IS_MOBILE = IS_ANDROID || IS_IOS || /Mobile/i.test(navigator.userAgent || "");
+  let iosFallbackForced = false;
 
   function checkHubBrowser() {
     const ua = navigator.userAgent || "";
@@ -422,14 +425,15 @@
       return;
     }
     stopActiveVoice();
-    if (!SpeechRec) {
+
+    function mountHubFallback() {
       const old = liveBox.parentElement.querySelector(".hub-fb-box");
       if (old) old.remove();
       btn.classList.add("recording");
       btn.dataset.origLabel = btn.dataset.origLabel || btn.textContent;
       btn.textContent = "⏹ Submit & Get AI Score";
       liveBox.style.display = "block";
-      liveBox.innerHTML = `<div style="font-size:0.78rem; color:#67e8f9; margin-bottom:5px;">📱 Classic iPhone Mode — Tap below &amp; press your Keyboard Mic 🎙️ to speak:</div><textarea class="hub-fb-box" rows="2" placeholder="Tap here → press Keyboard Mic 🎙️ and speak..." style="width:100%; background:#07090f; color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:8px; font-size:0.88rem; font-family:inherit;"></textarea>`;
+      liveBox.innerHTML = `<div style="font-size:0.78rem; color:#67e8f9; margin-bottom:5px;">📱 iPhone Safari Voice Mode — Tap below &amp; press your Keyboard Mic 🎙️ to speak (works on all iPhones &amp; Private Mode):</div><textarea class="hub-fb-box" rows="2" placeholder="Tap here → press Keyboard Mic 🎙️ and speak..." style="width:100%; background:#07090f; color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:8px; font-size:0.88rem; font-family:inherit;"></textarea>`;
       const ta = liveBox.querySelector(".hub-fb-box");
       const startTs = Date.now();
       setTimeout(() => { try { ta.focus(); } catch (_) {} }, 60);
@@ -441,22 +445,47 @@
         onDone(transcript, dur);
       };
       activeVoice = { btn, stop };
+    }
+
+    if (!SpeechRec || (IS_IOS && iosFallbackForced)) {
+      mountHubFallback();
       return;
     }
-    let active = true, startTs = Date.now(), committed = [], finals = {}, interim = "", rec = null, restartT = null;
+
+    let active = true, startTs = Date.now(), committed = [], finals = {}, interim = "", rec = null, restartT = null, silentT = null, iosEmptyEnds = 0, heardAny = false;
     function getTxt() {
       const keys = Object.keys(finals).map(Number).sort((a, b) => a - b);
       const parts = committed.concat(keys.map((k) => finals[k]));
       if (interim.trim()) parts.push(interim.trim());
       return parts.join(" ").replace(/\s+/g, " ").trim();
     }
+    function switchToHubFallback() {
+      active = false;
+      iosFallbackForced = true;
+      clearTimeout(restartT);
+      clearTimeout(silentT);
+      if (rec) { try { rec.stop(); } catch (_) {} rec = null; }
+      mountHubFallback();
+      showToast("iPhone Keyboard Mic mode active — tap the box & press 🎙️!");
+    }
+    function renderLiveStatus() {
+      const heard = getTxt();
+      if (IS_IOS && !heard) {
+        liveBox.innerHTML = `<div>🎙️ Listening... speak clearly now.</div><div style="margin-top:6px;"><button type="button" class="btn-hub-ios-fb" style="background:rgba(34,211,238,0.12); color:#67e8f9; border:1px solid rgba(34,211,238,0.4); border-radius:999px; padding:5px 12px; font-size:0.75rem; font-weight:700; cursor:pointer;">📱 Mic silent? Tap for iPhone Keyboard Mic 🎙️</button></div>`;
+        const b = liveBox.querySelector(".btn-hub-ios-fb");
+        if (b) b.addEventListener("click", switchToHubFallback);
+      } else {
+        liveBox.textContent = "🎙️ Heard: " + (heard || "Listening...");
+      }
+    }
     function spawn() {
       const r = new SpeechRec();
       r.lang = "en-US";
-      r.continuous = !IS_MOBILE;
+      r.continuous = !IS_ANDROID;
       r.interimResults = true;
       r.maxAlternatives = 1;
       r.onresult = (ev) => {
+        heardAny = true;
         let ci = "";
         for (let i = 0; i < ev.results.length; i++) {
           const res = ev.results[i];
@@ -464,10 +493,19 @@
           else ci += (res[0] ? res[0].transcript : "") + " ";
         }
         interim = ci.trim();
-        liveBox.textContent = "🎙️ Heard: " + (getTxt() || "Listening...");
+        renderLiveStatus();
       };
       r.onerror = (ev) => {
-        if (ev && (ev.error === "not-allowed" || ev.error === "service-not-allowed")) {
+        const code = ev && ev.error ? ev.error : "";
+        if (IS_IOS && (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture")) {
+          switchToHubFallback();
+          return;
+        }
+        if (IS_IOS && code === "no-speech" && !heardAny) {
+          iosEmptyEnds++;
+          if (iosEmptyEnds >= 2 && active) { switchToHubFallback(); return; }
+        }
+        if (code === "not-allowed" || code === "service-not-allowed") {
           active = false;
           showToast("Allow microphone access in Chrome/Safari settings.");
         }
@@ -475,9 +513,18 @@
       r.onend = () => {
         Object.keys(finals).map(Number).sort((a, b) => a - b).forEach((k) => committed.push(finals[k]));
         finals = {};
+        if (interim.trim()) { committed.push(interim.trim()); interim = ""; }
+        if (IS_IOS && active && !heardAny) {
+          iosEmptyEnds++;
+          if (iosEmptyEnds >= 2) { switchToHubFallback(); return; }
+        }
         if (active) {
           clearTimeout(restartT);
-          restartT = setTimeout(() => { if (!active) return; rec = spawn(); try { rec.start(); } catch (_) {} }, IS_MOBILE ? 140 : 60);
+          restartT = setTimeout(() => {
+            if (!active) return;
+            rec = spawn();
+            try { rec.start(); } catch (_) { if (IS_IOS) switchToHubFallback(); }
+          }, IS_MOBILE ? 140 : 60);
         }
       };
       return r;
@@ -487,18 +534,32 @@
     btn.dataset.origLabel = btn.dataset.origLabel || btn.textContent;
     btn.textContent = "⏹ Stop & Get Score";
     liveBox.style.display = "block";
-    liveBox.textContent = "🎙️ Listening... speak clearly now.";
+    renderLiveStatus();
     rec = spawn();
-    try { rec.start(); } catch (_) {}
+    try { rec.start(); } catch (_) { if (IS_IOS) { switchToHubFallback(); return; } }
+    if (IS_IOS) {
+      silentT = setTimeout(() => {
+        if (active && !heardAny) {
+          const b = liveBox.querySelector(".btn-hub-ios-fb");
+          if (b) {
+            b.style.background = "rgba(245,196,81,0.22)";
+            b.style.color = "#fde68a";
+            b.style.borderColor = "rgba(245,196,81,0.7)";
+          }
+        }
+      }, 3500);
+    }
 
     const stop = () => {
       active = false;
       clearTimeout(restartT);
+      clearTimeout(silentT);
       if (rec) { try { rec.stop(); } catch (_) {} }
       btn.classList.remove("recording");
       btn.textContent = btn.dataset.origLabel || "🎙️ Try Again (AI Score)";
       setTimeout(() => {
         const transcript = getTxt();
+        if (IS_IOS && !transcript.trim()) iosFallbackForced = true;
         const dur = Math.max(1, (Date.now() - startTs) / 1000);
         onDone(transcript, dur);
       }, IS_MOBILE ? 450 : 550);
